@@ -1,0 +1,19 @@
+{
+  "name": "noisecut-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NoiseCut API: detection rules, alerts and tunings",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch --env-file=.env src/server.js",
+    "start": "node --env-file=.env src/server.js",
+    "seed": "node --env-file=.env src/seed/seed.js"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "mongoose": "^9.13.6"
+  }
+}
