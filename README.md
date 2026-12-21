@@ -247,7 +247,7 @@ database in memory and never touch Atlas. The first run downloads MongoDB (about
 I used Code0 in VS Code as the main coding tool, working in phases and
 checking each one before continuing. I also used Claude to choose the idea,
 plan, write prompts, review the project and draft documentation, including
-this section. Claude wrote `needsTuning` and `getBeforeAfterRates`.
+this section.
 
 ### Code0 tasks
 
