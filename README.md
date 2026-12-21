@@ -7,14 +7,21 @@ positives and shows whether tuning helped.
 
 ## Screenshots
 
-<!-- Replace each line below with an image, for example:
-     ![Dashboard](docs/dashboard.png) -->
+**Dashboard**
 
-_Screenshot to add: dashboard_
+![Dashboard ranking rules by false positive minutes](docs/dashboard.png)
 
-_Screenshot to add: rule page with its tuning log_
+**Rules list**
 
-_Screenshot to add: alerts list with filters_
+![Rules list with filters](docs/rules.png)
+
+**Rule page with its tuning log**
+
+![Rule page with its tuning log](docs/rule.png)
+
+**Alerts list with filters**
+
+![Alerts list with filters](docs/alerts.png)
 
 ## Features
 
@@ -247,45 +254,47 @@ database in memory and never touch Atlas. The first run downloads MongoDB (about
 I used Code0 in VS Code as the main coding tool, working in phases and
 checking each one before continuing. I also used Claude to choose the idea,
 plan, write prompts, review the project and draft documentation, including
-this section.
+this section. Claude wrote `needsTuning` and `getBeforeAfterRates`.
 
 ### Code0 tasks
 
 1. **Planning.** Code0 turned my requirements into a five-phase plan.
-   - Verified: I found that it assumed a local MongoDB.
+   - Verified: reviewing the plan with Claude showed that it assumed a local
+     MongoDB.
    - Outcome: I had it switch to Atlas, never read my `.env`, and stop after
      each phase.
 2. **Server and API.** Code0 built the models, routes, validation and sample data.
-   - Verified: [what you checked]
+   - Verified: Claude sent the running API blank fields, bad ids and invalid JSON.
+     Each was refused with a 400 error.
    - Outcome: a working rules and alerts API.
 3. **Automated tests.** Code0 set up Jest, Supertest and an in-memory database.
-   - Verified: [e.g. I ran `npm test` myself]
+   - Verified: Claude ran the tests again on a fresh clone of this repo.
    - Outcome: its install command failed on my npm, so I installed from
      inside `server`.
 4. **Dashboard layout.** A review with Claude found the Tuning column was cut off.
    Code0 moved the flag beside the rule name and added a phone layout.
-   - Verified: Claude checked it at 1200px and phone width. [your own check]
+   - Verified: Claude checked it at 1200px and phone width.
    - Outcome: every column is visible.
 5. **Input limits.** Code0 added limits for minutes and text length, with tests.
-   - Verified: [e.g. I entered 1441 minutes and saw the error]
+   - Verified: Claude sent 1441, 1440.5 and -1 minutes to the running API. Each was
+     refused with a clear error.
    - Outcome: all 171 server tests pass.
 
 ### What I learned
 
-## About Working with AI- 
- - AI tools make assumptions. Code0 assumed local mongoDB and I only caught it when I read the whole plan.
- - Working in small steps helped me to spot mistakes and fix them immediately.
- - Passing tests didn't mean everything was working spotlessly. The test passed while the dashboard column was cut by a column.
- - Always specify limits - don't read my .env file - stop after each phase.
-
- ## About development - 
-  - Learned how MERN app everything together. React sends request, Express handles it, mongo reads/writes in the DB.
-  - Validation should be compulsory as anyone can skip the web form and call the API directly.
-
- ## About the problem from security side - 
-  - Turning SOC problems into code requires choosing exact rules. A single noisy rule can exhaust a lot of alerts.
-
-
+- AI tools make assumptions. Code0's plan assumed a local MongoDB, and reviewing
+  it before approval caught that early.
+- Working in small steps helped me spot mistakes and fix them early.
+- Passing tests don't prove everything works. They passed while a dashboard
+  column was being cut off.
+- Prompts need clear limits, such as "never read my `.env`" and "stop after
+  each phase".
+- React sends a request, Express handles it, and Mongoose reads or writes the
+  data in MongoDB.
+- The server must validate input, because anyone can skip the web form and call
+  the API directly.
+- Turning a SOC problem into code means choosing exact rules. "Noisy" became at
+  least 10 triaged alerts and at least 80% false positives.
 
 ## If something does not work
 
