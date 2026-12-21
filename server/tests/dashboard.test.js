@@ -2,8 +2,8 @@ const request = require('supertest');
 const app = require('../src/app');
 const { createRule, createAlert } = require('./helpers');
 
-// These tests do not check the values of needsTuning or beforeAfterRates, so
-// they pass both before and after you write those functions.
+// These tests check the dashboard with alerts and tunings saved in the
+// database. tuningMetrics.test.js covers the calculations in more detail.
 
 const falsePositive = (minutesSpent) => ({
   verdict: 'False Positive',
@@ -94,12 +94,47 @@ test('uses the latest tuning date, whatever order they were entered', async () =
   expect(row.lastTuningDate).toBe('2026-01-20T00:00:00.000Z');
 });
 
-test('includes a place for the flag and the before and after rates', async () => {
-  await createRule();
+describe('the flag and the before and after rates', () => {
+  // 10 triaged alerts, 80% of them false positives: just enough for the flag.
+  async function createNoisyRule() {
+    const rule = await createRule();
+    const triggeredAt = '2026-01-15T10:00:00.000Z';
+    for (let i = 0; i < 8; i += 1) {
+      await createAlert(rule, { ...falsePositive(5), triggeredAt });
+    }
+    for (let i = 0; i < 2; i += 1) {
+      await createAlert(rule, { ...truePositive(5), triggeredAt });
+    }
+    return rule;
+  }
 
-  const [row] = await getDashboard();
+  test('flags a noisy rule that has never been tuned', async () => {
+    await createNoisyRule();
 
-  expect(row.lastTuningDate).toBeNull();
-  expect(row).toHaveProperty('needsTuning');
-  expect(row).toHaveProperty('beforeAfterRates');
+    const [row] = await getDashboard();
+
+    expect(row.needsTuning).toBe(true);
+    expect(row.lastTuningDate).toBeNull();
+    expect(row.beforeAfterRates).toEqual({ before: null, after: null });
+  });
+
+  test('recording a tuning clears the flag and splits the rates', async () => {
+    const rule = await createNoisyRule();
+    const tunedAt = '2026-01-20T12:00:00.000Z';
+
+    await request(app)
+      .post(`/api/rules/${rule.id}/tunings`)
+      .send({ note: 'Raised the limit', date: tunedAt })
+      .expect(201);
+
+    const [tuned] = await getDashboard();
+    expect(tuned.needsTuning).toBe(false);
+    expect(tuned.beforeAfterRates).toEqual({ before: 0.8, after: null });
+
+    // An alert at exactly the tuning time counts as after.
+    await createAlert(rule, { ...falsePositive(5), triggeredAt: tunedAt });
+
+    const [later] = await getDashboard();
+    expect(later.beforeAfterRates).toEqual({ before: 0.8, after: 1 });
+  });
 });

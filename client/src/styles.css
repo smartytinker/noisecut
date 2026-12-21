@@ -401,6 +401,75 @@ tbody tr:last-child > * {
   background: var(--noise);
   color: #fff;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.rule-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+/* The page is at most 70rem wide, so let long headings wrap to fit. */
+.ranking thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+/* Too narrow for six columns: show each rule as a block of labelled lines. */
+@media (max-width: 56rem) {
+  .ranking,
+  .ranking tbody,
+  .ranking tr,
+  .ranking tbody th {
+    display: block;
+  }
+
+  /* Hidden from view, but still there for screen readers. */
+  .ranking thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ranking tbody tr {
+    padding: 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ranking tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .ranking tbody th,
+  .ranking tbody td {
+    min-width: 0;
+    padding: 0.25rem 0;
+    border: 0;
+  }
+
+  .ranking tbody td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .ranking td::before {
+    content: attr(data-label);
+    color: var(--ink-soft);
+  }
+
+  .ranking .minutes {
+    flex: 0 1 12rem;
+    min-width: 0;
+  }
+
+  .ranking .minutes-value {
+    flex-basis: auto;
+  }
 }
 
 /* Loading, error and empty states */

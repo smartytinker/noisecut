@@ -1,20 +1,111 @@
 # NoiseCut
 
 NoiseCut helps SOC teams find the detection rules that waste time on false
-positives. It is built with MongoDB, Express, React and Node.
+positives. You record your detection rules, the alerts they raise and each time
+you tune a rule. The dashboard ranks the rules by the minutes spent on false
+positives and shows whether tuning helped.
 
-You record your detection rules, the alerts they raise and each time you tune a
-rule. The dashboard ranks the rules by the minutes spent on false positives.
+## Screenshots
 
-Two calculations are left for you to write. See
-[The two functions to write](#the-two-functions-to-write).
+<!-- Replace each line below with an image, for example:
+     ![Dashboard](docs/dashboard.png) -->
 
-## What you need
+_Screenshot to add: dashboard_
+
+_Screenshot to add: rule page with its tuning log_
+
+_Screenshot to add: alerts list with filters_
+
+## Features
+
+**Dashboard**
+
+- Ranks every rule by the total minutes spent on its false positives.
+- Shows each rule's false positive rate. Pending alerts are left out.
+- Flags a rule as "Needs tuning" when it has at least 10 triaged alerts since
+  its last tuning and at least 80% of them are false positives.
+- Compares the false positive rate before and after the last tuning.
+
+**Rules**
+
+- Add, view, edit and delete detection rules.
+- Search by name or description, and filter by severity and source.
+- Record tunings with a note and a date. Each rule keeps a tuning log.
+- A rule that has alerts cannot be deleted.
+
+**Alerts**
+
+- Add, view, edit and delete alerts.
+- Search by asset or notes, and filter by rule, verdict and date.
+- Each alert is Pending, True Positive or False Positive. Any verdict except
+  Pending needs the minutes spent.
+
+**Throughout**
+
+- The server checks all input and returns a message for each field with a
+  problem.
+- Pages show loading, error and empty states, with a Retry button when data
+  cannot be loaded.
+- Fictional sample data is included.
+
+## Tech stack
+
+| Part | Built with |
+|---|---|
+| Database | MongoDB Atlas, through Mongoose 9 |
+| Server | Node.js, Express 5 |
+| Client | React 19, React Router 7, Vite 7, plain CSS |
+| Tests | Jest 30, Supertest 7, mongodb-memory-server 12 |
+
+## Architecture
+
+```
+Browser -> Vite (port 5173) -> Express API (port 5000) -> MongoDB Atlas
+           pages, and /api      routes -> controllers
+           sent to the server   -> services -> models
+```
+
+```
+server/
+  src/
+    app.js          builds the Express app; does not connect to a database
+    server.js       connects to MongoDB, then listens on 127.0.0.1
+    config/         the database connection
+    routes/         which address runs which controller
+    controllers/    read the request, call a service, send the response
+    services/       the app's logic and database queries
+    models/         the Rule and Alert schemas, with their validation
+    middleware/     local-only check, id and filter checks, error handling
+    seed/           the sample data and the script that loads it
+    utils/          shared helpers and validators
+  tests/            API and calculation tests
+client/
+  src/
+    pages/          one component per page
+    components/     forms, filters, badges and messages
+    hooks/          loading data, forms and filters
+    api/client.js   every request to the server goes through here
+    utils/dates.js  converts between UTC and your time zone
+```
+
+- **Data:** an alert stores the id of its rule. Tunings are stored inside their
+  rule.
+- **Calculations:** the flag and the rates are in
+  `server/src/services/tuningMetrics.js`. They take plain data and never touch
+  the database.
+- **Tuning time:** the last tuning is the one with the latest date, whatever
+  order tunings were entered in. An alert at exactly that time counts as after.
+- **Errors:** one error handler gives every API error the same shape. Unexpected
+  errors are logged on the server, and the browser gets a general message.
+
+## Setup
+
+### What you need
 
 - Node.js 20.19 or later in version 20, or 22.12 or later
 - A MongoDB Atlas account (the free tier is enough)
 
-## Set up MongoDB Atlas
+### 1. Set up MongoDB Atlas
 
 1. Create a cluster in [Atlas](https://cloud.mongodb.com).
 2. Under **Database Access**, create a database user with a password. Give it
@@ -23,7 +114,7 @@ Two calculations are left for you to write. See
    changes later, you need to add the new one.
 4. Choose **Connect**, then **Drivers**, and copy the connection string.
 
-## Set up the server
+### 2. Set up the server
 
 Run these in PowerShell from the project folder. The later server commands also
 run from inside `server`:
@@ -46,14 +137,13 @@ Open `server/.env` and set `MONGODB_URI` to your connection string:
 
 `server/.env` contains your password. Git ignores it; never commit or share it.
 
-## Add the sample data
+### 3. Add the sample data
 
 ```powershell
 npm run seed
 ```
 
-All sample names are fictional. The command refuses to run if the database
-already has rules or alerts.
+The command refuses to run if the database already has rules or alerts.
 
 To start again with fresh sample data:
 
@@ -64,7 +154,7 @@ node --env-file=.env src/seed/seed.js --reset
 **Warning:** `--reset` deletes every rule and alert in the database named in
 `server/.env`. Use a database that is only for NoiseCut.
 
-## Start the server
+### 4. Start the server
 
 ```powershell
 npm run dev
@@ -76,10 +166,7 @@ Open <http://127.0.0.1:5000/api/health>. You should see:
 { "status": "ok", "database": "connected" }
 ```
 
-The app has no login, so the server only accepts connections from your own
-computer.
-
-## Start the web pages
+### 5. Start the web pages
 
 Leave the server running and open a second PowerShell window in the project
 folder:
@@ -94,7 +181,31 @@ Open <http://localhost:5173>. The pages send their requests to the server on
 port 5000. If you change `PORT` in `server/.env`, change it in
 `client/vite.config.js` too.
 
-## Run the tests
+## API
+
+| Method and path | What it does |
+|---|---|
+| `GET /api/health` | Whether the server is connected to the database |
+| `GET /api/rules` | List rules. Filters: `search`, `severity`, `source` |
+| `POST /api/rules` | Create a rule |
+| `GET`, `PUT`, `DELETE /api/rules/:id` | Read, change or delete a rule |
+| `POST /api/rules/:id/tunings` | Record a tuning: `note` and `date` |
+| `GET /api/alerts` | List alerts, newest first. Filters: `search`, `rule`, `verdict`, `from`, `to` |
+| `POST /api/alerts` | Create an alert |
+| `GET`, `PUT`, `DELETE /api/alerts/:id` | Read, change or delete an alert |
+| `GET /api/dashboard` | Every rule, ranked by minutes spent on false positives |
+
+Limits: `minutesSpent` is a whole number from 0 to 1440. Names, sources and
+assets can have up to 120 characters; notes and descriptions up to 2000. Alert
+and tuning dates cannot be in the future.
+
+`PUT` changes only the fields you send. Errors always look like this:
+
+```json
+{ "error": { "message": "What went wrong", "fields": { "name": "Name is required" } } }
+```
+
+## Tests
 
 From inside `server`:
 
@@ -102,48 +213,79 @@ From inside `server`:
 npm test
 ```
 
-The tests use a temporary database in memory and never touch Atlas. The first
-run downloads MongoDB (about 900 MB), so it takes a few minutes.
+Last run on 21 December 2026:
 
-## The two functions to write
-
-Both are in `server/src/services/tuningMetrics.js`, marked `TODO (you)`. The
-comment above each one lists its inputs, its result and its rules.
-
-| Function | What it decides |
+| Check | Result |
 |---|---|
-| `needsTuning` | Whether a rule gets the "Needs tuning" flag: at least 10 triaged alerts since the last tuning, at least 80% of them false positives |
-| `getBeforeAfterRates` | The false positive rate before and after the last tuning |
+| Server tests | 171 passed, 0 failed, 0 skipped, in 6 test files |
+| Client production build | Succeeded |
 
-Until you write them, they return `null` and the dashboard shows "Not calculated
-yet". Everything else works.
+The tests cover the rules, alerts and dashboard API, validation limits, error
+responses, the tuning calculations and the sample data. They use a temporary
+database in memory and never touch Atlas. The first run downloads MongoDB (about
+900 MB), so it takes a few minutes.
 
-For each function:
+## Known limitations
 
-1. Open `server/tests/tuningMetrics.test.js` and remove `.skip` from its
-   `describe.skip`.
-2. Run `npm test` inside `server`. Its tests fail, because there is no code yet.
-3. Write the function until they pass.
-4. Refresh the dashboard to see the result.
+- **No login.** Anyone using this computer can read and change the data. The
+  server accepts connections only from the computer it runs on.
+- **For local use.** Both parts run with their development commands. The server
+  does not serve the built client, and there is no deployment setup.
+- **Alerts are entered by hand.** There is no import from a SIEM or other tool.
+- **Tunings cannot be edited or deleted** once they are recorded.
+- **No paging.** The lists show every matching record, and the dashboard loads
+  all rules and alerts to do its calculations. Large amounts of data will be
+  slow.
+- **A missing flag can mean "too early to tell".** After a tuning, a rule cannot
+  be flagged until 10 new alerts have been triaged.
+- **Small timing gap when deleting.** An alert added at the same moment its rule
+  is deleted could be left without a rule.
+- **The pages have no automated tests.** The build only shows that they compile.
 
-## API
+## My experience using AI
 
-| Method and path | What it does |
-|---|---|
-| `GET /api/rules` | List rules. Filters: `search`, `severity`, `source` |
-| `POST /api/rules` | Create a rule |
-| `GET`, `PUT`, `DELETE /api/rules/:id` | Read, change or delete a rule. A rule with alerts cannot be deleted |
-| `POST /api/rules/:id/tunings` | Record a tuning: `note` and `date` |
-| `GET /api/alerts` | List alerts, newest first. Filters: `search`, `rule`, `verdict`, `from`, `to` |
-| `POST /api/alerts` | Create an alert |
-| `GET`, `PUT`, `DELETE /api/alerts/:id` | Read, change or delete an alert |
-| `GET /api/dashboard` | Every rule, ranked by minutes spent on false positives |
+I used Code0 in VS Code as the main coding tool, working in phases and
+checking each one before continuing. I also used Claude to choose the idea,
+plan, write prompts, review the project and draft documentation, including
+this section. Claude wrote `needsTuning` and `getBeforeAfterRates`.
 
-`PUT` changes only the fields you send. Errors always look like this:
+### Code0 tasks
 
-```json
-{ "error": { "message": "What went wrong", "fields": { "name": "Name is required" } } }
-```
+1. **Planning.** Code0 turned my requirements into a five-phase plan.
+   - Verified: I found that it assumed a local MongoDB.
+   - Outcome: I had it switch to Atlas, never read my `.env`, and stop after
+     each phase.
+2. **Server and API.** Code0 built the models, routes, validation and sample data.
+   - Verified: [what you checked]
+   - Outcome: a working rules and alerts API.
+3. **Automated tests.** Code0 set up Jest, Supertest and an in-memory database.
+   - Verified: [e.g. I ran `npm test` myself]
+   - Outcome: its install command failed on my npm, so I installed from
+     inside `server`.
+4. **Dashboard layout.** A review with Claude found the Tuning column was cut off.
+   Code0 moved the flag beside the rule name and added a phone layout.
+   - Verified: Claude checked it at 1200px and phone width. [your own check]
+   - Outcome: every column is visible.
+5. **Input limits.** Code0 added limits for minutes and text length, with tests.
+   - Verified: [e.g. I entered 1441 minutes and saw the error]
+   - Outcome: all 171 server tests pass.
+
+### What I learned
+
+## About Working with AI- 
+ - AI tools make assumptions. Code0 assumed local mongoDB and I only caught it when I read the whole plan.
+ - Working in small steps helped me to spot mistakes and fix them immediately.
+ - Passing tests didn't mean everything was working spotlessly. The test passed while the dashboard column was cut by a column.
+ - Always specify limits - don't read my .env file - stop after each phase.
+
+ ## About development - 
+  - Learned how MERN app everything together. React sends request, Express handles it, mongo reads/writes in the DB.
+  - Validation should be compulsory as anyone can skip the web form and call the API directly.
+
+ ## About the problem from security side - 
+  - Turning SOC problems into code requires choosing exact rules. A single noisy rule can exhaust a lot of alerts.
+
+
 
 ## If something does not work
 

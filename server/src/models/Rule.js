@@ -1,5 +1,10 @@
 const mongoose = require('mongoose');
-const { notInFuture } = require('../utils/validators');
+const {
+  notInFuture,
+  maxLength,
+  SHORT_TEXT,
+  LONG_TEXT,
+} = require('../utils/validators');
 
 const SEVERITIES = ['Low', 'Medium', 'High', 'Critical'];
 
@@ -9,6 +14,7 @@ const tuningSchema = new mongoose.Schema({
     type: String,
     required: [true, 'Tuning note is required'],
     trim: true,
+    maxlength: maxLength('Tuning note', LONG_TEXT),
   },
   date: {
     type: Date,
@@ -23,12 +29,14 @@ const ruleSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Name is required'],
       trim: true,
+      maxlength: maxLength('Name', SHORT_TEXT),
     },
     // Where the rule runs, such as a SIEM or an endpoint tool.
     source: {
       type: String,
       required: [true, 'Source is required'],
       trim: true,
+      maxlength: maxLength('Source', SHORT_TEXT),
     },
     severity: {
       type: String,
@@ -41,6 +49,7 @@ const ruleSchema = new mongoose.Schema(
     description: {
       type: String,
       trim: true,
+      maxlength: maxLength('Description', LONG_TEXT),
       default: '',
     },
     tuningLog: [tuningSchema],

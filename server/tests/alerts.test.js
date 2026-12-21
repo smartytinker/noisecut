@@ -75,6 +75,26 @@ describe('creating, reading, updating and deleting alerts', () => {
     expect(res.body.rule.name).toBe('Other rule');
   });
 
+  test('updating one field keeps the others', async () => {
+    const alert = await createAlert(rule, {
+      verdict: 'False Positive',
+      minutesSpent: 12,
+    });
+
+    await request(app)
+      .put(`/api/alerts/${alert.id}`)
+      .send({ notes: 'Checked again' })
+      .expect(200);
+
+    const stored = await Alert.findById(alert.id);
+    expect(stored.notes).toBe('Checked again');
+    expect(String(stored.rule)).toBe(rule.id);
+    expect(stored.asset).toBe(alert.asset);
+    expect(stored.triggeredAt).toEqual(alert.triggeredAt);
+    expect(stored.verdict).toBe('False Positive');
+    expect(stored.minutesSpent).toBe(12);
+  });
+
   test('deletes an alert', async () => {
     const alert = await createAlert(rule);
 
@@ -110,6 +130,36 @@ describe('alert validation', () => {
       expect(Object.keys(res.body.error.fields)).toEqual([field]);
     }
   );
+
+  describe.each([
+    ['rule', 'not-an-id', 'Must be a valid id'],
+    ['asset', { $ne: '' }, 'Must be a valid text value'],
+    ['triggeredAt', 'yesterday', 'Must be a valid date'],
+    ['minutesSpent', 'lots', 'Must be a valid number'],
+  ])('the wrong type of value for %s', (field, value, message) => {
+    test('is rejected in a new alert', async () => {
+      const res = await request(app)
+        .post('/api/alerts')
+        .send(alertBody({ [field]: value }));
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.fields).toEqual({ [field]: message });
+      expect(await Alert.countDocuments()).toBe(0);
+    });
+
+    test('is rejected in an update', async () => {
+      const alert = await createAlert(rule, { minutesSpent: 5 });
+
+      const res = await request(app)
+        .put(`/api/alerts/${alert.id}`)
+        .send({ [field]: value });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.fields).toEqual({ [field]: message });
+      const stored = await Alert.findById(alert.id);
+      expect(stored[field]).toEqual(alert[field]);
+    });
+  });
 
   test('rejects a new alert whose rule does not exist', async () => {
     const res = await request(app)
@@ -149,6 +199,44 @@ describe('alert validation', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error.fields).toHaveProperty('triggeredAt');
+  });
+});
+
+describe.each([
+  ['asset', 120, 'Asset must be 120 characters or fewer'],
+  ['notes', 2000, 'Notes must be 2000 characters or fewer'],
+])('the length of %s', (field, limit, message) => {
+  test(`accepts ${limit} characters`, async () => {
+    const text = 'a'.repeat(limit);
+
+    const res = await request(app)
+      .post('/api/alerts')
+      .send(alertBody({ [field]: text }));
+
+    expect(res.status).toBe(201);
+    expect(res.body[field]).toBe(text);
+  });
+
+  test(`rejects ${limit + 1} characters in a new alert`, async () => {
+    const res = await request(app)
+      .post('/api/alerts')
+      .send(alertBody({ [field]: 'a'.repeat(limit + 1) }));
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.fields).toEqual({ [field]: message });
+    expect(await Alert.countDocuments()).toBe(0);
+  });
+
+  test(`rejects ${limit + 1} characters in an update`, async () => {
+    const alert = await createAlert(rule);
+
+    const res = await request(app)
+      .put(`/api/alerts/${alert.id}`)
+      .send({ [field]: 'a'.repeat(limit + 1) });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.fields).toEqual({ [field]: message });
+    expect((await Alert.findById(alert.id))[field]).toBe(alert[field]);
   });
 });
 
@@ -237,13 +325,48 @@ describe('minutes spent', () => {
     }
   );
 
-  test('rejects negative minutes', async () => {
+  // 0 is tested above.
+  test('accepts 1440 minutes, a whole day', async () => {
     const res = await request(app)
       .post('/api/alerts')
-      .send(alertBody({ verdict: 'True Positive', minutesSpent: -1 }));
+      .send(alertBody({ verdict: 'True Positive', minutesSpent: 1440 }));
 
-    expect(res.status).toBe(400);
-    expect(res.body.error.fields).toHaveProperty('minutesSpent');
+    expect(res.status).toBe(201);
+    expect(res.body.minutesSpent).toBe(1440);
+  });
+
+  describe.each([-1, 1441, 0.5, 1439.5])('%s minutes', (minutesSpent) => {
+    const fields = {
+      minutesSpent: 'Minutes spent must be a whole number from 0 to 1440',
+    };
+
+    test.each(['Pending', ...TRIAGED])(
+      'is rejected on a new %s alert',
+      async (verdict) => {
+        const res = await request(app)
+          .post('/api/alerts')
+          .send(alertBody({ verdict, minutesSpent }));
+
+        expect(res.status).toBe(400);
+        expect(res.body.error.fields).toEqual(fields);
+        expect(await Alert.countDocuments()).toBe(0);
+      }
+    );
+
+    test('is rejected in an update', async () => {
+      const alert = await createAlert(rule, {
+        verdict: 'False Positive',
+        minutesSpent: 10,
+      });
+
+      const res = await request(app)
+        .put(`/api/alerts/${alert.id}`)
+        .send({ minutesSpent });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.fields).toEqual(fields);
+      expect((await Alert.findById(alert.id)).minutesSpent).toBe(10);
+    });
   });
 });
 

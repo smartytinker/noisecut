@@ -1,5 +1,11 @@
 const mongoose = require('mongoose');
-const { notInFuture } = require('../utils/validators');
+const {
+  notInFuture,
+  maxLength,
+  wholeMinutes,
+  SHORT_TEXT,
+  LONG_TEXT,
+} = require('../utils/validators');
 
 const VERDICTS = ['Pending', 'True Positive', 'False Positive'];
 
@@ -16,6 +22,7 @@ const alertSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Asset is required'],
       trim: true,
+      maxlength: maxLength('Asset', SHORT_TEXT),
     },
     triggeredAt: {
       type: Date,
@@ -33,7 +40,7 @@ const alertSchema = new mongoose.Schema(
     },
     minutesSpent: {
       type: Number,
-      min: [0, 'Minutes spent cannot be negative'],
+      validate: wholeMinutes,
       // Required once someone has decided on a verdict. 0 is allowed.
       // This must be a normal function, not an arrow function, because it
       // uses `this` to read the alert being saved. For the same reason,
@@ -48,6 +55,7 @@ const alertSchema = new mongoose.Schema(
     notes: {
       type: String,
       trim: true,
+      maxlength: maxLength('Notes', LONG_TEXT),
       default: '',
     },
   },

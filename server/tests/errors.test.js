@@ -43,10 +43,18 @@ test('malformed JSON returns 400', async () => {
   });
 });
 
-test.each(['/api/rules/not-an-id', '/api/alerts/not-an-id'])(
-  'invalid id in %s returns 400',
-  async (url) => {
-    const res = await request(app).get(url);
+test.each([
+  ['get', '/api/rules/not-an-id'],
+  ['put', '/api/rules/not-an-id'],
+  ['delete', '/api/rules/not-an-id'],
+  ['post', '/api/rules/not-an-id/tunings'],
+  ['get', '/api/alerts/not-an-id'],
+  ['put', '/api/alerts/not-an-id'],
+  ['delete', '/api/alerts/not-an-id'],
+])(
+  'invalid id in %s %s returns 400',
+  async (method, url) => {
+    const res = await request(app)[method](url);
 
     expect(res.status).toBe(400);
     expect(res.body.error.message).toBe('The id in the address is not valid');
