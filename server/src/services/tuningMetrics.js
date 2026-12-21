@@ -46,51 +46,43 @@ function calculateFalsePositiveRate(alerts) {
   return falsePositives.length / triaged.length;
 }
 
-// ---------------------------------------------------------------------------
-// TODO (you): decide whether a rule needs tuning.
+// Decides whether a rule is noisy enough to need tuning.
+// `alerts` is all of one rule's alerts, in any order. `lastTuningDate` is null
+// if the rule has never been tuned.
 //
-// Inputs
-//   alerts          all of one rule's alerts, in any order
-//   lastTuningDate  a Date, or null if the rule has never been tuned
-//
-// Return true or false.
-//
-// Rules
-//   1. Count only alerts triggered at or after lastTuningDate.
-//      If it is null, count all the alerts.
-//   2. Ignore Pending alerts.
-//   3. Return true when there are at least MIN_TRIAGED_ALERTS triaged alerts
-//      AND their false positive rate is at least MIN_FALSE_POSITIVE_RATE.
-//
-// Tip: calculateFalsePositiveRate() above already ignores Pending alerts.
-//
-// To check your work, remove ".skip" from the needsTuning tests in
-// tests/tuningMetrics.test.js and run "npm test".
-// ---------------------------------------------------------------------------
+// Only alerts since the last tuning count, so old noise that has already been
+// dealt with does not keep the flag on.
 function needsTuning(alerts, lastTuningDate) {
-  return null; // null makes the dashboard show "Not calculated yet".
+  const recent =
+    lastTuningDate === null
+      ? alerts
+      : alerts.filter((alert) => alert.triggeredAt >= lastTuningDate);
+  const triaged = recent.filter((alert) => alert.verdict !== 'Pending');
+
+  // Too few alerts to judge the rule fairly.
+  if (triaged.length < MIN_TRIAGED_ALERTS) {
+    return false;
+  }
+
+  return calculateFalsePositiveRate(triaged) >= MIN_FALSE_POSITIVE_RATE;
 }
 
-// ---------------------------------------------------------------------------
-// TODO (you): compare the false positive rate before and after the last tuning.
-//
-// Inputs: the same as needsTuning().
-//
-// Return { before, after }. Each is a rate from 0 to 1, or null if that side
-// has no triaged alerts.
-//
-// Rules
-//   1. "before" uses every alert triggered earlier than lastTuningDate.
-//   2. "after" uses alerts triggered at or after lastTuningDate, so an alert
-//      at exactly that time counts as after.
-//   3. Ignore Pending alerts.
-//   4. If lastTuningDate is null, return { before: null, after: null }.
-//
-// To check your work, remove ".skip" from the getBeforeAfterRates tests in
-// tests/tuningMetrics.test.js and run "npm test".
-// ---------------------------------------------------------------------------
+// Compares the false positive rate before and after the last tuning.
+// Returns { before, after }. Each is a rate from 0 to 1, or null if that side
+// has no triaged alerts. An alert at exactly the tuning time counts as after.
 function getBeforeAfterRates(alerts, lastTuningDate) {
-  return null; // null makes the dashboard show "Not calculated yet".
+  // Never tuned, so there is nothing to compare.
+  if (lastTuningDate === null) {
+    return { before: null, after: null };
+  }
+
+  const before = alerts.filter((alert) => alert.triggeredAt < lastTuningDate);
+  const after = alerts.filter((alert) => alert.triggeredAt >= lastTuningDate);
+
+  return {
+    before: calculateFalsePositiveRate(before),
+    after: calculateFalsePositiveRate(after),
+  };
 }
 
 module.exports = {

@@ -50,11 +50,7 @@ describe('calculateFalsePositiveRate', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// TODO (you): these tests check the functions you write in
-// src/services/tuningMetrics.js. Remove ".skip" when you are ready.
-// ---------------------------------------------------------------------------
-describe.skip('needsTuning', () => {
+describe('needsTuning', () => {
   test('is false when there are no alerts', () => {
     expect(needsTuning([], null)).toBe(false);
   });
@@ -132,8 +128,7 @@ describe.skip('needsTuning', () => {
   });
 });
 
-// TODO (you): remove ".skip" here too.
-describe.skip('getBeforeAfterRates', () => {
+describe('getBeforeAfterRates', () => {
   test('works out each side separately', () => {
     const alerts = [
       ...makeAlerts(3, 'False Positive', BEFORE),
