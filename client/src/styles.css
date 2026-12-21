@@ -1,0 +1,477 @@
+/* Colours and fonts used everywhere. Change them here. */
+:root {
+  --ink: #16324a;
+  --ink-soft: #4d6375;
+  --ground: #eef2f5;
+  --surface: #ffffff;
+  --line: #c9d3dc;
+  --accent: #0a5fa8;
+  --noise: #a32a5c;
+  --signal: #17694a;
+
+  --heading-font: Bahnschrift, 'DIN Alternate', 'Segoe UI', system-ui, sans-serif;
+  --body-font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--body-font);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-family: var(--heading-font);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: 2rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+p {
+  margin: 0;
+  max-width: 70ch;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Top of every page */
+.skip-link {
+  position: absolute;
+  left: -999px;
+}
+
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 1;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+}
+
+.site-header {
+  background: var(--ink);
+  color: #fff;
+}
+
+.site-header-inner,
+main {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+.site-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 2rem;
+}
+
+.site-header a {
+  color: #fff;
+  text-decoration: none;
+}
+
+.site-header :focus-visible {
+  outline-color: #fff;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem 0;
+  font-family: var(--heading-font);
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+
+.site-header nav {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.site-header nav a {
+  padding: 0.875rem 0 0.625rem;
+  border-bottom: 4px solid transparent;
+}
+
+.site-header nav a:hover {
+  border-bottom-color: #7f97ab;
+}
+
+.site-header nav a.active {
+  border-bottom-color: #fff;
+}
+
+main {
+  padding-top: 2rem;
+  padding-bottom: 4rem;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Buttons, and links that look like buttons */
+.button {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--ground);
+}
+
+.button-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.button-primary:hover {
+  background: #084b85;
+}
+
+.button-danger {
+  border-color: var(--noise);
+  color: var(--noise);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Forms and filters */
+.field {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #748797;
+  border-radius: 4px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+.field textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.field [aria-invalid] {
+  border: 2px solid var(--noise);
+}
+
+.hint {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.field-error {
+  color: var(--noise);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.form {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 36rem;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  align-items: end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.filters .button {
+  justify-self: start;
+}
+
+/* Lists */
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  color: var(--ink-soft);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+tbody th {
+  min-width: 12rem;
+  font-weight: 600;
+}
+
+tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.no-wrap {
+  white-space: nowrap;
+}
+
+.count {
+  margin-bottom: 0.5rem;
+  color: var(--ink-soft);
+}
+
+/* Verdicts: static for noise, solid for a real alert, empty for undecided */
+.verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.verdict::before {
+  content: '';
+  width: 1.5rem;
+  height: 0.875rem;
+  border: 1px solid currentColor;
+}
+
+.verdict-false-positive {
+  color: var(--noise);
+}
+
+.verdict-false-positive::before {
+  background: repeating-linear-gradient(
+    115deg,
+    currentColor 0 2px,
+    transparent 2px 4px
+  );
+}
+
+.verdict-true-positive {
+  color: var(--signal);
+}
+
+.verdict-true-positive::before {
+  background: currentColor;
+}
+
+.verdict-pending {
+  color: var(--ink-soft);
+}
+
+.severity-high,
+.severity-critical {
+  font-weight: 600;
+}
+
+.severity-critical {
+  padding: 0.125rem 0.5rem;
+  border-radius: 4px;
+  background: var(--ink);
+  color: #fff;
+}
+
+/* Dashboard */
+.summary {
+  margin-bottom: 1.5rem;
+  font-size: 1.125rem;
+}
+
+.quiet {
+  color: var(--ink-soft);
+}
+
+.row-detail {
+  margin-top: 0.25rem;
+  font-weight: 400;
+}
+
+.minutes {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 14rem;
+}
+
+.minutes-value {
+  flex: 0 0 3.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.minutes-track {
+  flex: 1;
+}
+
+/* The same static as the false positive mark */
+.minutes-bar {
+  display: block;
+  min-width: 3px;
+  height: 1rem;
+  border: 1px solid var(--noise);
+  border-radius: 0 4px 4px 0;
+  background: repeating-linear-gradient(
+    115deg,
+    var(--noise) 0 2px,
+    transparent 2px 4px
+  );
+}
+
+.flag {
+  padding: 0.125rem 0.5rem;
+  border-radius: 4px;
+  background: var(--noise);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Loading, error and empty states */
+.loading {
+  padding: 2rem 0;
+  color: var(--ink-soft);
+}
+
+.error-message {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--noise);
+  border-left-width: 6px;
+  background: var(--surface);
+}
+
+.empty-state {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 2rem;
+  border: 1px dashed #748797;
+}
+
+/* Rule page */
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 3rem;
+  margin: 0 0 1.5rem;
+}
+
+.details dt {
+  color: var(--ink-soft);
+}
+
+.details dd {
+  margin: 0;
+}
+
+.description {
+  margin-bottom: 2.5rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: 2.5rem;
+}
+
+.columns h2 {
+  margin-bottom: 1rem;
+}
+
+.tuning-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tuning-log li {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.tuning-log time {
+  color: var(--ink-soft);
+}

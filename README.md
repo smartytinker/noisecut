@@ -3,8 +3,11 @@
 NoiseCut helps SOC teams find the detection rules that waste time on false
 positives. It is built with MongoDB, Express, React and Node.
 
-The project is being built in phases. Phases 1 and 2, the server, data models
-and API, are in place.
+You record your detection rules, the alerts they raise and each time you tune a
+rule. The dashboard ranks the rules by the minutes spent on false positives.
+
+Two calculations are left for you to write. See
+[The two functions to write](#the-two-functions-to-write).
 
 ## What you need
 
@@ -35,8 +38,9 @@ If you already have a `server/.env`, skip the copy: it would overwrite your file
 
 Open `server/.env` and set `MONGODB_URI` to your connection string:
 
-- Keep `/noisecut` before the `?`. Without it, Atlas uses a database called
-  `test`.
+- Make sure `/noisecut` comes before the `?`. The string Atlas gives you usually
+  ends in `/?...`, so change that to `/noisecut?...`. Without a name, Atlas uses
+  a database called `test`.
 - URL-encode special characters in the password. For example, `@` becomes `%40`
   and `#` becomes `%23`.
 
@@ -75,6 +79,53 @@ Open <http://127.0.0.1:5000/api/health>. You should see:
 The app has no login, so the server only accepts connections from your own
 computer.
 
+## Start the web pages
+
+Leave the server running and open a second PowerShell window in the project
+folder:
+
+```powershell
+cd client
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173>. The pages send their requests to the server on
+port 5000. If you change `PORT` in `server/.env`, change it in
+`client/vite.config.js` too.
+
+## Run the tests
+
+From inside `server`:
+
+```powershell
+npm test
+```
+
+The tests use a temporary database in memory and never touch Atlas. The first
+run downloads MongoDB (about 900 MB), so it takes a few minutes.
+
+## The two functions to write
+
+Both are in `server/src/services/tuningMetrics.js`, marked `TODO (you)`. The
+comment above each one lists its inputs, its result and its rules.
+
+| Function | What it decides |
+|---|---|
+| `needsTuning` | Whether a rule gets the "Needs tuning" flag: at least 10 triaged alerts since the last tuning, at least 80% of them false positives |
+| `getBeforeAfterRates` | The false positive rate before and after the last tuning |
+
+Until you write them, they return `null` and the dashboard shows "Not calculated
+yet". Everything else works.
+
+For each function:
+
+1. Open `server/tests/tuningMetrics.test.js` and remove `.skip` from its
+   `describe.skip`.
+2. Run `npm test` inside `server`. Its tests fail, because there is no code yet.
+3. Write the function until they pass.
+4. Refresh the dashboard to see the result.
+
 ## API
 
 | Method and path | What it does |
@@ -86,6 +137,7 @@ computer.
 | `GET /api/alerts` | List alerts, newest first. Filters: `search`, `rule`, `verdict`, `from`, `to` |
 | `POST /api/alerts` | Create an alert |
 | `GET`, `PUT`, `DELETE /api/alerts/:id` | Read, change or delete an alert |
+| `GET /api/dashboard` | Every rule, ranked by minutes spent on false positives |
 
 `PUT` changes only the fields you send. Errors always look like this:
 
@@ -93,10 +145,11 @@ computer.
 { "error": { "message": "What went wrong", "fields": { "name": "Name is required" } } }
 ```
 
-## If it does not connect
+## If something does not work
 
 | Message | What to check |
 |---|---|
+| `npm.ps1 cannot be loaded because running scripts is disabled` | Type `npm.cmd` instead of `npm` |
 | `.env: not found` | Create `server/.env` as shown above |
 | `MONGODB_URI still contains a <placeholder>` | Replace every `<...>` in `server/.env` |
 | `Could not connect to MongoDB` | Username, password, address, and Network Access in Atlas |
