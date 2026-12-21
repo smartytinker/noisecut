@@ -1,15 +1,28 @@
 const mongoose = require('mongoose');
 const AppError = require('../utils/AppError');
 
+function isRealDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(value) || Number.isNaN(Date.parse(value))) {
+    return false;
+  }
+
+  // JavaScript turns 31 February into 3 March instead of refusing it, so
+  // check that the day comes back unchanged.
+  const day = value.slice(0, 10);
+  const parsedDay = new Date(day);
+  return (
+    !Number.isNaN(parsedDay.getTime()) &&
+    parsedDay.toISOString().slice(0, 10) === day
+  );
+}
+
 // Each checker returns a message if the value is wrong, or null if it is fine.
 const checkers = {
   text: () => null,
   id: (value) =>
     mongoose.isObjectIdOrHexString(value) ? null : 'Must be a valid id',
   date: (value) =>
-    /^\d{4}-\d{2}-\d{2}/.test(value) && !Number.isNaN(Date.parse(value))
-      ? null
-      : 'Must be a valid date, such as 2026-01-31',
+    isRealDate(value) ? null : 'Must be a valid date, such as 2026-01-31',
 };
 
 // Checks the search and filters after the "?" in an address.
