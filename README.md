@@ -266,18 +266,22 @@ this section. Claude wrote `needsTuning` and `getBeforeAfterRates`.
 2. **Server and API.** Code0 built the models, routes, validation and sample data.
    - Verified: Claude sent the running API blank fields, bad ids and invalid JSON.
      Each was refused with a 400 error.
+   - Manual Verification : I added 5 rules and alerts and tested each of them.
    - Outcome: a working rules and alerts API.
 3. **Automated tests.** Code0 set up Jest, Supertest and an in-memory database.
    - Verified: Claude ran the tests again on a fresh clone of this repo.
+   - Manual Verification : Ran the tests myself and all 171 passed.
    - Outcome: its install command failed on my npm, so I installed from
      inside `server`.
 4. **Dashboard layout.** A review with Claude found the Tuning column was cut off.
    Code0 moved the flag beside the rule name and added a phone layout.
    - Verified: Claude checked it at 1200px and phone width.
+   - Manual Verification : Checked the dashboard at full width that should fit to the window.
    - Outcome: every column is visible.
 5. **Input limits.** Code0 added limits for minutes and text length, with tests.
    - Verified: Claude sent 1441, 1440.5 and -1 minutes to the running API. Each was
      refused with a clear error.
+   - Manual Verification : Entered all 1441 minutes in the form and saw the error.
    - Outcome: all 171 server tests pass.
 
 ### What I learned
